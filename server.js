@@ -11,6 +11,10 @@ const server = http.createServer((req, res) => {
   let cleanUrl = req.url.split('?')[0];
   let filePath = path.join(__dirname, 'dist', cleanUrl === '/' ? 'index.html' : cleanUrl);
   
+  if (cleanUrl.startsWith('/src/')) {
+    filePath = path.join(__dirname, cleanUrl);
+  }
+
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(__dirname, 'dist', 'index.html');
   }

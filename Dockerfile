@@ -11,6 +11,6 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/server.js ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./
-EXPOSE 80
-ENV PORT=80
+EXPOSE 3001
+ENV PORT=3001
 CMD ["node", "server.js"]

@@ -15,6 +15,19 @@ const server = http.createServer((req, res) => {
     filePath = path.join(__dirname, 'dist', 'index.html');
   }
 
+  let ext = path.extname(filePath);
+  let contentType = 'text/html; charset=utf-8';
+  
+  if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('.js')) {
+    contentType = 'application/javascript; charset=utf-8';
+  } else if (ext === '.css' || cleanUrl.includes('.css')) {
+    contentType = 'text/css; charset=utf-8';
+  } else if (ext === '.svg') {
+    contentType = 'image/svg+xml';
+  } else if (ext === '.json') {
+    contentType = 'application/json';
+  }
+
   fs.readFile(filePath, (err, data) => {
     if (err) {
       fs.readFile(path.join(__dirname, 'dist', 'index.html'), (err2, indexData) => {
@@ -29,21 +42,10 @@ const server = http.createServer((req, res) => {
       return;
     }
 
-    let ext = path.extname(filePath);
-    let contentType = 'text/html; charset=utf-8';
-    
-    // EXPLICIT FORCE FOR JS AND CSS
-    if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('.js')) {
-      contentType = 'application/javascript; charset=utf-8';
-    } else if (ext === '.css' || cleanUrl.includes('.css')) {
-      contentType = 'text/css; charset=utf-8';
-    } else if (ext === '.svg') {
-      contentType = 'image/svg+xml';
-    } else if (ext === '.json') {
-      contentType = 'application/json';
-    }
-
-    res.writeHead(200, { 'Content-Type': contentType });
+    res.writeHead(200, { 
+      'Content-Type': contentType,
+      'X-Content-Type-Options': 'nosniff'
+    });
     res.end(data);
   });
 });

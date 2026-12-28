@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Trophy, Zap, Plus, Trash2, CheckCircle2, Play, Pause, RotateCcw, Flame, Sparkles } from 'lucide-react';
+import { Trophy, Zap, Plus, Trash2, CheckCircle2, Play, Pause, RotateCcw, Flame, Sparkles, BrainCircuit, Volume2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function App() {
@@ -19,9 +19,10 @@ export default function App() {
   const [newQuestText, setNewQuestText] = useState('');
   const [newQuestXp, setNewQuestXp] = useState(20);
 
-  // Timer state
-  const [timeLeft, setTimeLeft] = useState(300); // 5 mins default micro-timer
+  // Timer state (Pomodoro / Micro-sprint)
+  const [timeLeft, setTimeLeft] = useState(300); // 5 mins default
   const [timerRunning, setTimerRunning] = useState(false);
+  const [activeSound, setActiveSound] = useState(null);
 
   useEffect(() => {
     localStorage.setItem('quest_xp', xp);
@@ -29,6 +30,42 @@ export default function App() {
     localStorage.setItem('quest_streak', streak);
     localStorage.setItem('quest_items', JSON.stringify(quests));
   }, [xp, level, streak, quests]);
+
+  // Simple Web Audio API Ambient Generator (Brown Noise / Focus hum)
+  useEffect(() => {
+    let audioCtx = null;
+    let node = null;
+    if (activeSound === 'brown') {
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const bufferSize = 2 * audioCtx.sampleRate;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          output[i] = (lastOut + (0.02 * white)) / 1.02;
+          lastOut = output[i];
+          output[i] *= 3.5; // volume boost
+        }
+        node = audioCtx.createBufferSource();
+        node.buffer = noiseBuffer;
+        node.loop = true;
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.15;
+        node.connect(gain);
+        gain.connect(audioCtx.destination);
+        node.start(0);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return () => {
+      if (audioCtx && audioCtx.state !== 'closed') {
+        audioCtx.close();
+      }
+    };
+  }, [activeSound]);
 
   useEffect(() => {
     let interval = null;
@@ -186,6 +223,25 @@ export default function App() {
               <RotateCcw className="w-4 h-4" />
             </button>
           </div>
+        </section>
+
+        {/* Focus Sound Generator (Brown Noise) */}
+        <section className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-xl flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="bg-emerald-500/20 p-2 rounded-xl border border-emerald-500/30">
+              <Volume2 className="w-5 h-5 text-emerald-400" />
+            </div>
+            <div>
+              <h4 className="font-bold text-sm text-slate-200">Focus Brown Noise</h4>
+              <p className="text-xs text-slate-400">Block distractions instantly</p>
+            </div>
+          </div>
+          <button 
+            onClick={() => setActiveSound(activeSound === 'brown' ? null : 'brown')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${activeSound === 'brown' ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/30 animate-pulse' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'}`}
+          >
+            {activeSound === 'brown' ? 'Stop Sound' : 'Play Noise'}
+          </button>
         </section>
 
         {/* Quests / Micro-Tasks Section */}

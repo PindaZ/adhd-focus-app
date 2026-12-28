@@ -11,6 +11,11 @@ const server = http.createServer((req, res) => {
   let cleanUrl = req.url.split('?')[0];
   let filePath = path.join(__dirname, 'dist', cleanUrl === '/' ? 'index.html' : cleanUrl);
   
+  if (cleanUrl.startsWith('/src/')) {
+    filePath = path.join(__dirname, cleanUrl);
+  }
+
+  // If path is directory or doesnt exist, serve dist/index.html
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(__dirname, 'dist', 'index.html');
   }
@@ -18,7 +23,7 @@ const server = http.createServer((req, res) => {
   let ext = path.extname(filePath);
   let contentType = 'text/html; charset=utf-8';
   
-  if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('.js')) {
+  if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('.js') || cleanUrl.includes('/src/')) {
     contentType = 'application/javascript; charset=utf-8';
   } else if (ext === '.css' || cleanUrl.includes('.css')) {
     contentType = 'text/css; charset=utf-8';
@@ -32,6 +37,28 @@ const server = http.createServer((req, res) => {
     if (err) {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Not Found');
+      return;
+    }
+
+    // SPECIAL INJECT FOR index.html if it references unbundled src/main.jsx
+    if (filePath.endsWith('index.html')) {
+      let html = data.toString();
+      // Replace src/main.jsx with built bundle if present in dist/assets/
+      const assetsDir = path.join(__dirname, 'dist', 'assets');
+      if (fs.existsSync(assetsDir)) {
+        const files = fs.readdirSync(assetsDir);
+        const jsFile = files.find(f => f.endsWith('.js'));
+        if (jsFile) {
+          html = html.replace('./src/main.jsx', `./assets/${jsFile}`);
+          html = html.replace('/src/main.jsx', `./assets/${jsFile}`);
+        }
+        const cssFile = files.find(f => f.endsWith('.css'));
+        if (cssFile && !html.includes(cssFile)) {
+          html = html.replace('</head>', `<link rel="stylesheet" crossorigin href="./assets/${cssFile}">\n</head>`);
+        }
+      }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' });
+      res.end(html);
       return;
     }
 

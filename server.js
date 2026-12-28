@@ -15,7 +15,6 @@ const server = http.createServer((req, res) => {
     filePath = path.join(__dirname, cleanUrl);
   }
 
-  // Fallback to index.html if file does not exist (SPA routing)
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(__dirname, 'dist', 'index.html');
   }
@@ -35,8 +34,15 @@ const server = http.createServer((req, res) => {
 
   fs.readFile(filePath, (err, data) => {
     if (err) {
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      res.end('Not Found');
+      fs.readFile(path.join(__dirname, 'dist', 'index.html'), (err2, indexData) => {
+        if (err2) {
+          res.writeHead(500, { 'Content-Type': 'text/plain' });
+          res.end('Server Error');
+        } else {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
+          res.end(indexData);
+        }
+      });
       return;
     }
 

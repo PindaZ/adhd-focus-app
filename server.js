@@ -8,12 +8,18 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Absolute override for Express static or any fallback
+// Absolutely override res.setHeader and res.type globally
 app.use((req, res, next) => {
-  if (req.url.endsWith('.js') || req.url.endsWith('.jsx') || req.url.includes('/src/')) {
-    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-  } else if (req.url.endsWith('.css')) {
-    res.setHeader('Content-Type', 'text/css; charset=utf-8');
+  const originalSetHeader = res.setHeader;
+  res.setHeader = function (name, value) {
+    if (name.toLowerCase() === 'content-type' && (req.url.includes('.js') || req.url.includes('.jsx') || req.url.includes('/src/'))) {
+      return originalSetHeader.call(this, name, 'application/javascript; charset=utf-8');
+    }
+    return originalSetHeader.call(this, name, value);
+  };
+  
+  if (req.url.includes('.js') || req.url.includes('.jsx') || req.url.includes('/src/')) {
+    res.type('application/javascript; charset=utf-8');
   }
   next();
 });
@@ -22,8 +28,6 @@ app.use(express.static(path.join(__dirname, 'dist'), {
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.js') || filePath.endsWith('.jsx')) {
       res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    } else if (filePath.endsWith('.css')) {
-      res.setHeader('Content-Type', 'text/css; charset=utf-8');
     }
   }
 }));

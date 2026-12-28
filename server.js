@@ -15,23 +15,32 @@ const server = http.createServer((req, res) => {
     filePath = path.join(__dirname, 'dist', 'index.html');
   }
 
+  // Force index.html to never be cached as wrong type, but allow assets
+  let ext = path.extname(filePath);
+  let contentType = 'text/html';
+  if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('/assets/')) {
+    contentType = 'application/javascript; charset=utf-8';
+  } else if (ext === '.css') {
+    contentType = 'text/css; charset=utf-8';
+  } else if (ext === '.svg') {
+    contentType = 'image/svg+xml';
+  } else if (ext === '.json') {
+    contentType = 'application/json';
+  }
+
+  // If URL explicitly requests an asset that doesn't exist, fallback to index.html for SPA router
   fs.readFile(filePath, (err, data) => {
     if (err) {
-      res.writeHead(500);
-      res.end('Server Error');
+      fs.readFile(path.join(__dirname, 'dist', 'index.html'), (err2, indexData) => {
+        if (err2) {
+          res.writeHead(500);
+          res.end('Server Error');
+        } else {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(indexData);
+        }
+      });
       return;
-    }
-
-    let ext = path.extname(filePath);
-    let contentType = 'text/html';
-    if (ext === '.js' || ext === '.jsx') {
-      contentType = 'application/javascript; charset=utf-8';
-    } else if (ext === '.css') {
-      contentType = 'text/css; charset=utf-8';
-    } else if (ext === '.svg') {
-      contentType = 'image/svg+xml';
-    } else if (ext === '.json') {
-      contentType = 'application/json';
     }
 
     res.writeHead(200, { 'Content-Type': contentType });

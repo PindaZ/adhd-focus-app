@@ -8,9 +8,10 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Force correct JS/CSS mime types explicitly
+// Absolutely force correct MIME type for everything requested
 app.use((req, res, next) => {
-  if (req.url.endsWith('.js') || req.url.endsWith('.mjs')) {
+  res.removeHeader('Content-Type');
+  if (req.url.endsWith('.js') || req.url.endsWith('.jsx') || req.url.includes('index-')) {
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
   } else if (req.url.endsWith('.css')) {
     res.setHeader('Content-Type', 'text/css; charset=utf-8');
@@ -18,15 +19,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(path.join(__dirname, 'dist'), {
-  setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.js') || filePath.endsWith('.mjs')) {
-      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    } else if (filePath.endsWith('.css')) {
-      res.setHeader('Content-Type', 'text/css; charset=utf-8');
-    }
-  }
-}));
+app.use(express.static(path.join(__dirname, 'dist')));
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'));

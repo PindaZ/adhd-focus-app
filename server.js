@@ -15,7 +15,7 @@ const server = http.createServer((req, res) => {
     filePath = path.join(__dirname, cleanUrl);
   }
 
-  // If path doesn't exist or is directory, fallback to index.html for SPA routing
+  // Fallback to index.html if file does not exist (SPA routing)
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(__dirname, 'dist', 'index.html');
   }
@@ -23,7 +23,6 @@ const server = http.createServer((req, res) => {
   let ext = path.extname(filePath);
   let contentType = 'text/html; charset=utf-8';
   
-  // UNCONDITIONAL MIME TYPE OVERRIDE FOR ALL JS/JSX FILES
   if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('.js') || cleanUrl.includes('/src/')) {
     contentType = 'application/javascript; charset=utf-8';
   } else if (ext === '.css' || cleanUrl.includes('.css')) {
@@ -36,15 +35,8 @@ const server = http.createServer((req, res) => {
 
   fs.readFile(filePath, (err, data) => {
     if (err) {
-      fs.readFile(path.join(__dirname, 'dist', 'index.html'), (err2, indexData) => {
-        if (err2) {
-          res.writeHead(500, { 'Content-Type': 'text/plain' });
-          res.end('Server Error');
-        } else {
-          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
-          res.end(indexData);
-        }
-      });
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('Not Found');
       return;
     }
 

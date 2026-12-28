@@ -7,6 +7,7 @@ RUN npm run build
 
 FROM nginx:alpine
 COPY --from=builder /app/dist /usr/share/nginx/html
-RUN echo 'server { listen 3001; location / { root /usr/share/nginx/html; index index.html index.htm; try_files $uri $uri/ /index.html; } }' > /etc/nginx/conf.d/default.conf
+RUN rm -f /etc/nginx/conf.d/*.conf
+RUN echo 'server { listen 3001; location / { root /usr/share/nginx/html; index index.html index.htm; try_files $uri $uri/ /index.html; } }' > /etc/nginx/conf.d/app.conf
 EXPOSE 3001
 CMD ["nginx", "-g", "daemon off;"]

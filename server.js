@@ -9,11 +9,9 @@ const PORT = process.env.PORT || 3001;
 
 const server = http.createServer((req, res) => {
   let cleanUrl = req.url.split('?')[0];
-  
-  // If browser is asking for built index or root, serve index.html
   let filePath = path.join(__dirname, 'dist', cleanUrl === '/' ? 'index.html' : cleanUrl);
   
-  // If requesting src files or anything else missing from dist, fallback to index.html for SPA router
+  // If file doesn't exist, always serve index.html for SPA client-side routing
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(__dirname, 'dist', 'index.html');
   }

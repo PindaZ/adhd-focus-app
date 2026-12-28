@@ -11,11 +11,6 @@ const server = http.createServer((req, res) => {
   let cleanUrl = req.url.split('?')[0];
   let filePath = path.join(__dirname, 'dist', cleanUrl === '/' ? 'index.html' : cleanUrl);
   
-  if (cleanUrl.startsWith('/src/')) {
-    filePath = path.join(__dirname, cleanUrl);
-  }
-
-  // If path is a directory or does not exist, serve index.html
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(__dirname, 'dist', 'index.html');
   }
@@ -23,7 +18,7 @@ const server = http.createServer((req, res) => {
   let ext = path.extname(filePath);
   let contentType = 'text/html; charset=utf-8';
   
-  if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('.js') || cleanUrl.includes('/src/')) {
+  if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('.js')) {
     contentType = 'application/javascript; charset=utf-8';
   } else if (ext === '.css' || cleanUrl.includes('.css')) {
     contentType = 'text/css; charset=utf-8';

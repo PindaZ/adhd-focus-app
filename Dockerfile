@@ -5,12 +5,10 @@ RUN npm install
 COPY . .
 RUN npm run build
 
-FROM node:18-alpine
-WORKDIR /app
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server.js ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./
+FROM nginx:alpine
+COPY --from=builder /app/dist /usr/share/nginx/html
 EXPOSE 3001
-ENV PORT=3001
-CMD ["node", "server.js"]
+RUN sed -i 's/listen       80;/listen       3001;/g' /etc/nginx/conf.d/default.conf
+RUN sed -i 's/listen  \[::\]:80;/listen  \[::\]:3001;/g' /etc/nginx/conf.d/default.conf
+RUN sed -i 's/try_files \$uri \$uri\/ =404;/try_files \$uri \$uri\/ \/index.html;/g' /etc/nginx/conf.d/default.conf
+CMD ["nginx", "-g", "daemon off;"]

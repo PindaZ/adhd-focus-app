@@ -8,25 +8,31 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Middleware to set proper JavaScript and CSS MIME types
+// Intercept all requests for assets or source files and ensure correct mime type
 app.use((req, res, next) => {
-  const ext = path.extname(req.url);
-  if (ext === '.js') {
+  if (req.url.endsWith('.js') || req.url.includes('/src/') || req.url.includes('@vite') || req.url.endsWith('.jsx')) {
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-  } else if (ext === '.css') {
+  } else if (req.url.endsWith('.css')) {
     res.setHeader('Content-Type', 'text/css; charset=utf-8');
-  } else if (ext === '.svg') {
-    res.setHeader('Content-Type', 'image/svg+xml');
   }
   next();
 });
 
 app.use(express.static(path.join(__dirname, 'dist'), {
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.js')) {
+    if (filePath.endsWith('.js') || filePath.endsWith('.jsx')) {
       res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
     } else if (filePath.endsWith('.css')) {
       res.setHeader('Content-Type', 'text/css; charset=utf-8');
+    }
+  }
+}));
+
+// Also serve root directory fallback for src/main.jsx if requested during dev/preview mapping
+app.use('/src', express.static(path.join(__dirname, 'src'), {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.jsx') || filePath.endsWith('.js')) {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
     }
   }
 }));

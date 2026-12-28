@@ -48,7 +48,8 @@ const server = http.createServer((req, res) => {
 
     res.writeHead(200, { 
       'Content-Type': contentType,
-      'X-Content-Type-Options': 'nosniff'
+      'X-Content-Type-Options': 'nosniff',
+      'Access-Control-Allow-Origin': '*'
     });
     res.end(data);
   });

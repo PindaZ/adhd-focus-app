@@ -15,7 +15,6 @@ const server = http.createServer((req, res) => {
     filePath = path.join(__dirname, cleanUrl);
   }
 
-  // Force index.html fallback for SPA routing
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(__dirname, 'dist', 'index.html');
   }
@@ -47,9 +46,8 @@ const server = http.createServer((req, res) => {
         const files = fs.readdirSync(assetsDir);
         const jsFile = files.find(f => f.endsWith('.js'));
         if (jsFile) {
-          // Rewrite script tag completely to point directly to the built bundle
-          html = html.replace(/<script[^>]*src=["\x27][^"\x27]*main\.jsx["\x27][^>]*><\/script>/i, `<script type="module" crossorigin src="./assets/${jsFile}"></script>`);
-          html = html.replace(/<script[^>]*src=["\x27]\/src\/main\.jsx["\x27][^>]*><\/script>/i, `<script type="module" crossorigin src="./assets/${jsFile}"></script>`);
+          html = html.replace('/src/main.jsx', `./assets/${jsFile}`);
+          html = html.replace('./src/main.jsx', `./assets/${jsFile}`);
         }
         const cssFile = files.find(f => f.endsWith('.css'));
         if (cssFile && !html.includes(cssFile)) {

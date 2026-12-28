@@ -22,7 +22,8 @@ const server = http.createServer((req, res) => {
   let ext = path.extname(filePath);
   let contentType = 'text/html; charset=utf-8';
   
-  if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('.js')) {
+  // FORCE correct content type based on extension OR if path contains src or js
+  if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('.js') || cleanUrl.includes('/src/')) {
     contentType = 'application/javascript; charset=utf-8';
   } else if (ext === '.css' || cleanUrl.includes('.css')) {
     contentType = 'text/css; charset=utf-8';

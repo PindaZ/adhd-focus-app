@@ -15,7 +15,7 @@ const server = http.createServer((req, res) => {
     filePath = path.join(__dirname, cleanUrl);
   }
 
-  // If file doesn't exist, serve dist/index.html
+  // If path is a directory or does not exist, serve index.html
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(__dirname, 'dist', 'index.html');
   }

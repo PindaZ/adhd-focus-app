@@ -11,7 +11,10 @@ const server = http.createServer((req, res) => {
   let cleanUrl = req.url.split('?')[0];
   let filePath = path.join(__dirname, 'dist', cleanUrl === '/' ? 'index.html' : cleanUrl);
   
-  // If file doesn't exist, always serve index.html for SPA client-side routing
+  if (cleanUrl.startsWith('/src/')) {
+    filePath = path.join(__dirname, cleanUrl);
+  }
+
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(__dirname, 'dist', 'index.html');
   }
@@ -19,7 +22,7 @@ const server = http.createServer((req, res) => {
   let ext = path.extname(filePath);
   let contentType = 'text/html; charset=utf-8';
   
-  if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('.js')) {
+  if (ext === '.js' || ext === '.jsx' || cleanUrl.includes('.js') || cleanUrl.includes('/src/')) {
     contentType = 'application/javascript; charset=utf-8';
   } else if (ext === '.css' || cleanUrl.includes('.css')) {
     contentType = 'text/css; charset=utf-8';
@@ -31,8 +34,15 @@ const server = http.createServer((req, res) => {
 
   fs.readFile(filePath, (err, data) => {
     if (err) {
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      res.end('Not Found');
+      fs.readFile(path.join(__dirname, 'dist', 'index.html'), (err2, indexData) => {
+        if (err2) {
+          res.writeHead(500, { 'Content-Type': 'text/plain' });
+          res.end('Server Error');
+        } else {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
+          res.end(indexData);
+        }
+      });
       return;
     }
 

@@ -1,6 +1,7 @@
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import mime from 'mime-types';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -8,18 +9,13 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Absolutely override res.setHeader and res.type globally
+// Custom middleware using mime-types to override extension lookups
 app.use((req, res, next) => {
-  const originalSetHeader = res.setHeader;
-  res.setHeader = function (name, value) {
-    if (name.toLowerCase() === 'content-type' && (req.url.includes('.js') || req.url.includes('.jsx') || req.url.includes('/src/'))) {
-      return originalSetHeader.call(this, name, 'application/javascript; charset=utf-8');
-    }
-    return originalSetHeader.call(this, name, value);
-  };
-  
-  if (req.url.includes('.js') || req.url.includes('.jsx') || req.url.includes('/src/')) {
-    res.type('application/javascript; charset=utf-8');
+  let reqPath = req.path;
+  if (reqPath.endsWith('.js') || reqPath.endsWith('.jsx') || reqPath.includes('/src/')) {
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  } else if (reqPath.endsWith('.css')) {
+    res.setHeader('Content-Type', 'text/css; charset=utf-8');
   }
   next();
 });
@@ -28,6 +24,8 @@ app.use(express.static(path.join(__dirname, 'dist'), {
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.js') || filePath.endsWith('.jsx')) {
       res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    } else if (filePath.endsWith('.css')) {
+      res.setHeader('Content-Type', 'text/css; charset=utf-8');
     }
   }
 }));

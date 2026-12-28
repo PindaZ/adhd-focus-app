@@ -8,10 +8,9 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Absolutely force correct MIME type for everything requested
+// Absolute override for Express static or any fallback
 app.use((req, res, next) => {
-  res.removeHeader('Content-Type');
-  if (req.url.endsWith('.js') || req.url.endsWith('.jsx') || req.url.includes('index-')) {
+  if (req.url.endsWith('.js') || req.url.endsWith('.jsx') || req.url.includes('/src/')) {
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
   } else if (req.url.endsWith('.css')) {
     res.setHeader('Content-Type', 'text/css; charset=utf-8');
@@ -19,7 +18,21 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(path.join(__dirname, 'dist')));
+app.use(express.static(path.join(__dirname, 'dist'), {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.js') || filePath.endsWith('.jsx')) {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    } else if (filePath.endsWith('.css')) {
+      res.setHeader('Content-Type', 'text/css; charset=utf-8');
+    }
+  }
+}));
+
+app.use('/src', express.static(path.join(__dirname, 'src'), {
+  setHeaders: (res) => {
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  }
+}));
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'));
